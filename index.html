@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <title>Lava Rush Online</title>
+    <title>Lava Rush: Final Fix</title>
     <style>
         body { margin: 0; background: #111; overflow: hidden; color: white; font-family: 'Malgun Gothic', sans-serif; }
         canvas { display: block; margin: 0 auto; background: #222; }
@@ -35,7 +35,6 @@
 
         #msg-overlay { position: absolute; top: 40%; left: 50%; transform:translate(-50%,-50%); font-size:120px; font-weight:bold; color:white; opacity:0; transition:opacity 0.1s; text-shadow:0 0 20px black; z-index: 100; pointer-events:none;}
 
-        /* 결과 화면 */
         #death-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 20; display: none; pointer-events: auto; }
         
         #result-title { font-size: 80px; font-weight: bold; margin-bottom: 10px; }
@@ -94,7 +93,7 @@
         </div>
         <div id="info-hud">
             <div style="font-size:30px; font-weight:bold; text-shadow:2px 2px 4px black;">🚩 <span id="my-height">0</span>m</div>
-            <div id="lava-warn">🔥 RUN! 🔥</div>
+            <div id="lava-warn">🔥 RUN OR DIE 🔥</div>
         </div>
         <div id="msg-overlay"></div>
     </div>
@@ -107,9 +106,11 @@
 
     <canvas id="gameCanvas"></canvas>
 
-    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
-        const socket = io();
+        // 기본값으로 접속 시도
+        const socket = io(); 
+        
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         
@@ -131,7 +132,16 @@
         let LADDER_X = [];
         const RUNG_GAP = 80;
 
-        socket.on('connect', () => { myId = socket.id; });
+        socket.on('connect', () => { 
+            console.log("Connected to server:", socket.id);
+            myId = socket.id; 
+        });
+        
+        socket.on('connect_error', (err) => {
+            console.error("Connection Error:", err);
+            alert("서버 연결 실패! 새로고침 해주세요.");
+        });
+
         socket.on('errorMsg', (msg) => alert(msg));
 
         socket.on('updateHighScores', (list) => {
@@ -143,12 +153,7 @@
             }
             list.forEach((rank, i) => {
                 let icon = i===0?"🥇":i===1?"🥈":i===2?"🥉":`${i+1}.`;
-                ul.innerHTML += `
-                    <li>
-                        <span style="color:${rank.color}; font-weight:bold;">${icon} ${rank.name}</span>
-                        <span>${rank.score}m</span>
-                    </li>
-                `;
+                ul.innerHTML += `<li><span style="color:${rank.color}; font-weight:bold;">${icon} ${rank.name}</span><span>${rank.score}m</span></li>`;
             });
         });
 
@@ -204,9 +209,8 @@
                 let sP = data.players[id];
                 if(players[id]) {
                     players[id].row = sP.row; players[id].col = sP.col; players[id].dead = sP.dead;
-                    // 내가 죽었고, 결과창이 아직 안떴으면 사망 화면만 보여줌 (나중에 GameOver 이벤트로 덮어씌워짐)
                     if(id === myId && sP.dead && document.getElementById('death-screen').style.display === 'none') {
-                        // 여기선 단순히 죽었다는 것만 표시하지 않고 관전 모드 유지
+                        // 관전 중
                     }
                 }
             }
